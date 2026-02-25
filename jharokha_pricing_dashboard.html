@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jharokha — AI Pricing Optimization</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0D1B2A;
+    --deep: #112240;
+    --teal: #0ABFBC;
+    --amber: #F4A533;
+    --rose: #FF6B6B;
+    --green: #3DDC84;
+    --surface: #162032;
+    --surface2: #1E2D42;
+    --border: rgba(10,191,188,0.18);
+    --text: #CDD6F4;
+    --muted: #6C7A92;
+    --white: #F0F4FF;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--navy);
+    font-family: 'DM Mono', monospace;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(10,191,188,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(244,165,51,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(10,191,188,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(10,191,188,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Header */
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 24px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+    background: rgba(13,27,42,0.8);
+    position: sticky;
+    top: 0;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-mark {
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--teal);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 16px;
+    color: var(--teal);
+    animation: pulse-border 3s infinite;
+  }
+
+  @keyframes pulse-border {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(10,191,188,0.4); }
+    50% { box-shadow: 0 0 0 6px rgba(10,191,188,0); }
+  }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--white);
+  }
+
+  .logo-text span {
+    color: var(--teal);
+  }
+
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .aqi-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,107,107,0.12);
+    border: 1px solid rgba(255,107,107,0.3);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 11px;
+    color: var(--rose);
+  }
+
+  .aqi-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--rose);
+    animation: blink 1.5s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .model-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--teal);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  /* Main Layout */
+  main {
+    position: relative;
+    z-index: 1;
+    padding: 32px 40px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  /* Page Title */
+  .page-title {
+    margin-bottom: 32px;
+  }
+
+  .page-title h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 32px;
+    color: var(--white);
+    line-height: 1.1;
+  }
+
+  .page-title h1 em {
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    color: var(--teal);
+  }
+
+  .page-title p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    letter-spacing: 0.05em;
+  }
+
+  /* KPI Row */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+    cursor: default;
+  }
+
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(10,191,188,0.4);
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .kpi-card.teal::before { background: var(--teal); }
+  .kpi-card.amber::before { background: var(--amber); }
+  .kpi-card.rose::before { background: var(--rose); }
+  .kpi-card.green::before { background: var(--green); }
+  .kpi-card.purple::before { background: #A78BFA; }
+
+  .kpi-label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .kpi-value {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 26px;
+    color: var(--white);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .kpi-delta {
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .kpi-delta.up { color: var(--green); }
+  .kpi-delta.down { color: var(--rose); }
+  .kpi-delta.neutral { color: var(--amber); }
+
+  /* Dashboard Grid */
+  .dash-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 380px;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--white);
+  }
+
+  .card-subtitle {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .badge {
+    font-size: 9px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .badge-teal { background: rgba(10,191,188,0.15); color: var(--teal); border: 1px solid rgba(10,191,188,0.3); }
+  .badge-amber { background: rgba(244,165,51,0.15); color: var(--amber); border: 1px solid rgba(244,165,51,0.3); }
+  .badge-green { background: rgba(61,220,132,0.15); color: var(--green); border: 1px solid rgba(61,220,132,0.3); }
+
+  /* Price Optimization Sliders */
+  .price-slider-group {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .slider-item {
+    position: relative;
+  }
+
+  .slider-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .slider-name {
+    font-size: 11px;
+    color: var(--text);
+  }
+
+  .slider-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--teal);
+  }
+
+  .slider-track {
+    position: relative;
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 4px;
+  }
+
+  .slider-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .slider-thumb {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--navy);
+    transition: left 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    cursor: pointer;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 4px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--teal);
+    border: 2px solid var(--navy);
+    box-shadow: 0 0 8px rgba(10,191,188,0.6);
+    cursor: pointer;
+  }
+
+  input[type="range"].amber-slider::-webkit-slider-thumb { background: var(--amber); box-shadow: 0 0 8px rgba(244,165,51,0.6); }
+  input[type="range"].green-slider::-webkit-slider-thumb { background: var(--green); box-shadow: 0 0 8px rgba(61,220,132,0.6); }
+
+  /* Demand Curve Chart */
+  .chart-area {
+    position: relative;
+    height: 200px;
+  }
+
+  canvas { display: block; }
+
+  /* Competitor Table */
+  .comp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+
+  .comp-table th {
+    text-align: left;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0 0 10px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+
+  .comp-table td {
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(108,122,146,0.1);
+    color: var(--text);
+  }
+
+  .comp-table tr:last-child td { border-bottom: none; }
+
+  .comp-name { font-weight: 500; color: var(--white); }
+  .price-pill {
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface2);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 10px;
+  }
+
+  .our-row td { background: rgba(10,191,188,0.06); }
+  .our-row .comp-name { color: var(--teal); }
+
+  .diff-positive { color: var(--rose); font-size: 10px; }
+  .diff-negative { color: var(--green); font-size: 10px; }
+
+  /* AI Recommendation Panel */
+  .ai-panel {
+    border: 1px solid rgba(10,191,188,0.25);
+    background: linear-gradient(135deg, rgba(10,191,188,0.05) 0%, var(--surface) 100%);
+  }
+
+  .ai-thinking {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .ai-rec-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.05);
+    animation: fadeIn 0.5s ease both;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .ai-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .ai-rec-text {
+    font-size: 11px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .ai-rec-text strong {
+    font-family: 'Syne', sans-serif;
+    color: var(--white);
+    font-size: 12px;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  /* Segment Pricing */
+  .segment-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .seg-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .seg-card:hover, .seg-card.active {
+    border-color: var(--teal);
+    background: rgba(10,191,188,0.08);
+  }
+
+  .seg-icon { font-size: 22px; margin-bottom: 8px; }
+  .seg-name { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+  .seg-price {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--white);
+  }
+  .seg-unit { font-size: 9px; color: var(--muted); }
+  .seg-margin { font-size: 10px; margin-top: 4px; }
+
+  /* Bottom Row */
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+  }
+
+  /* Elasticity Viz */
+  .elasticity-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .e-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .e-label {
+    font-size: 10px;
+    color: var(--muted);
+    width: 90px;
+    flex-shrink: 0;
+  }
+
+  .e-bar-bg {
+    flex: 1;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .e-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .e-val {
+    font-size: 10px;
+    width: 40px;
+    text-align: right;
+    color: var(--text);
+  }
+
+  /* Optimal Price Display */
+  .optimal-display {
+    text-align: center;
+    padding: 20px 0;
+  }
+
+  .optimal-label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .optimal-price {
+    font-family: 'Syne', sans-serif;
+    font-size: 48px;
+    font-weight: 800;
+    color: var(--teal);
+    line-height: 1;
+    position: relative;
+    display: inline-block;
+  }
+
+  .optimal-price::after {
+    content: '/sq.ft';
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--muted);
+    position: absolute;
+    bottom: 6px;
+    right: -50px;
+  }
+
+  .optimal-meta {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 16px;
+  }
+
+  .optimal-meta-item {
+    text-align: center;
+  }
+
+  .optimal-meta-val {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--amber);
+  }
+
+  .optimal-meta-lbl {
+    font-size: 9px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* Run Model Btn */
+  .run-btn {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, var(--teal), #09A3A0);
+    border: none;
+    border-radius: 8px;
+    color: var(--navy);
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .run-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(10,191,188,0.3);
+  }
+
+  .run-btn:active { transform: translateY(0); }
+
+  /* Model Selector Tabs */
+  .model-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .model-tab {
+    font-size: 10px;
+    padding: 5px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    transition: all 0.15s;
+  }
+
+  .model-tab.active {
+    background: rgba(10,191,188,0.15);
+    border-color: rgba(10,191,188,0.4);
+    color: var(--teal);
+  }
+
+  /* Scroll reveal */
+  .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    animation: reveal 0.5s ease forwards;
+  }
+
+  @keyframes reveal {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .delay-1 { animation-delay: 0.1s; }
+  .delay-2 { animation-delay: 0.2s; }
+  .delay-3 { animation-delay: 0.3s; }
+  .delay-4 { animation-delay: 0.4s; }
+  .delay-5 { animation-delay: 0.5s; }
+
+  /* Profit Chart */
+  #profitChart, #demandChart {
+    width: 100%;
+    border-radius: 6px;
+  }
+
+  .scenario-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .scenario-pill {
+    font-size: 9px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .scenario-pill.active {
+    background: rgba(244,165,51,0.15);
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 16px 0;
+  }
+
+  .tooltip {
+    position: absolute;
+    background: var(--deep);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 11px;
+    pointer-events: none;
+    z-index: 100;
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">J</div>
+    <div>
+      <div class="logo-text">Jharokha <span>AI</span> Pricing</div>
+    </div>
+  </div>
+  <div class="header-meta">
+    <div class="aqi-badge">
+      <div class="aqi-dot"></div>
+      Delhi NCR AQI: <strong>312 — Very Poor</strong>
+    </div>
+    <select class="model-select" id="globalModel">
+      <option>XGBoost Regressor</option>
+      <option>Random Forest</option>
+      <option>Neural Net (LSTM)</option>
+      <option>Bayesian Optimization</option>
+    </select>
+    <div style="font-size:10px; color:var(--muted);">Feb 25, 2026</div>
+  </div>
+</header>
+
+<main>
+  <div class="page-title reveal">
+    <h1>Pricing Optimization <em>Engine</em></h1>
+    <p>AI-DRIVEN DYNAMIC PRICING FOR DOOR MESH AIR FILTRATION — JHAROKHA PRODUCT LINE</p>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-row reveal delay-1">
+    <div class="kpi-card teal">
+      <div class="kpi-label">Optimal Price</div>
+      <div class="kpi-value" id="kpi-price">₹112</div>
+      <div class="kpi-delta up">↑ 6.7% above floor</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-label">Projected Revenue</div>
+      <div class="kpi-value" id="kpi-rev">₹4.2Cr</div>
+      <div class="kpi-delta up">↑ 18.4% vs current</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Gross Margin</div>
+      <div class="kpi-value" id="kpi-margin">41%</div>
+      <div class="kpi-delta up">↑ 3.2 pts</div>
+    </div>
+    <div class="kpi-card rose">
+      <div class="kpi-label">Price Elasticity</div>
+      <div class="kpi-value">−1.38</div>
+      <div class="kpi-delta neutral">⚡ Elastic Demand</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">Model Accuracy</div>
+      <div class="kpi-value">94.2%</div>
+      <div class="kpi-delta up">R² = 0.89</div>
+    </div>
+  </div>
+
+  <!-- Main Dashboard Grid -->
+  <div class="dash-grid reveal delay-2">
+
+    <!-- Price Optimization Controls -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Price Optimization Controls</div>
+          <div class="card-subtitle">Adjust inputs to simulate AI pricing</div>
+        </div>
+        <span class="badge badge-teal">Interactive</span>
+      </div>
+
+      <div class="model-tabs">
+        <button class="model-tab active" onclick="setModel(this,'xgb')">XGBoost</button>
+        <button class="model-tab" onclick="setModel(this,'rf')">Rand Forest</button>
+        <button class="model-tab" onclick="setModel(this,'bayes')">Bayesian</button>
+        <button class="model-tab" onclick="setModel(this,'nn')">Neural Net</button>
+      </div>
+
+      <div class="price-slider-group">
+        <div class="slider-item">
+          <div class="slider-label-row">
+            <span class="slider-name">Base Price (₹/sq.ft)</span>
+            <span class="slider-value" id="val-base">₹105</span>
+          </div>
+          <input type="range" min="100" max="120" value="105" id="sl-base" oninput="updateDashboard()">
+        </div>
+        <div class="slider-item">
+          <div class="slider-label-row">
+            <span class="slider-name">AQI Weight Factor</span>
+            <span class="slider-value" id="val-aqi" style="color:var(--rose)">0.72</span>
+          </div>
+          <input type="range" min="0" max="100" value="72" class="amber-slider" id="sl-aqi" oninput="updateDashboard()">
+        </div>
+        <div class="slider-item">
+          <div class="slider-label-row">
+            <span class="slider-name">Seasonality Boost</span>
+            <span class="slider-value" id="val-season" style="color:var(--amber)">+14%</span>
+          </div>
+          <input type="range" min="0" max="40" value="14" class="amber-slider" id="sl-season" oninput="updateDashboard()">
+        </div>
+        <div class="slider-item">
+          <div class="slider-label-row">
+            <span class="slider-name">Competitor Index</span>
+            <span class="slider-value" id="val-comp" style="color:var(--green)">Medium</span>
+          </div>
+          <input type="range" min="0" max="100" value="45" class="green-slider" id="sl-comp" oninput="updateDashboard()">
+        </div>
+        <div class="slider-item">
+          <div class="slider-label-row">
+            <span class="slider-name">Demand Sensitivity</span>
+            <span class="slider-value" id="val-demand">1.38</span>
+          </div>
+          <input type="range" min="80" max="200" value="138" id="sl-demand" oninput="updateDashboard()">
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="segment-grid">
+        <div class="seg-card active" onclick="selectSeg(this)">
+          <div class="seg-icon">🏢</div>
+          <div class="seg-name">Premium</div>
+          <div class="seg-price" id="seg-premium">₹118</div>
+          <div class="seg-unit">/sq.ft</div>
+          <div class="seg-margin" style="color:var(--green)">Margin: 48%</div>
+        </div>
+        <div class="seg-card" onclick="selectSeg(this)">
+          <div class="seg-icon">🏠</div>
+          <div class="seg-name">Standard</div>
+          <div class="seg-price" id="seg-standard">₹110</div>
+          <div class="seg-unit">/sq.ft</div>
+          <div class="seg-margin" style="color:var(--amber)">Margin: 38%</div>
+        </div>
+        <div class="seg-card" onclick="selectSeg(this)">
+          <div class="seg-icon">🏘️</div>
+          <div class="seg-name">Budget</div>
+          <div class="seg-price" id="seg-budget">₹102</div>
+          <div class="seg-unit">/sq.ft</div>
+          <div class="seg-margin" style="color:var(--muted)">Margin: 28%</div>
+        </div>
+      </div>
+
+      <button class="run-btn" onclick="runModel()">
+        <span>⚡</span> Run AI Pricing Model
+      </button>
+    </div>
+
+    <!-- Demand & Profit Chart -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Demand–Profit Curve</div>
+          <div class="card-subtitle">Revenue & demand vs. price point</div>
+        </div>
+        <div class="scenario-pills">
+          <span class="scenario-pill active" onclick="setScenario(this, 'base')">Base</span>
+          <span class="scenario-pill" onclick="setScenario(this, 'high-aqi')">High AQI</span>
+          <span class="scenario-pill" onclick="setScenario(this, 'winter')">Winter Peak</span>
+          <span class="scenario-pill" onclick="setScenario(this, 'promo')">Promo</span>
+        </div>
+      </div>
+      <canvas id="demandChart" height="200"></canvas>
+      <div class="divider"></div>
+      <div style="display:flex; gap:20px; font-size:10px;">
+        <span style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:2px;background:var(--teal);display:inline-block;border-radius:2px;"></span> Revenue (₹L)</span>
+        <span style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:2px;background:var(--amber);display:inline-block;border-radius:2px;"></span> Units Sold</span>
+        <span style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:2px;background:var(--rose);display:inline-block;border-radius:2px;border-top:2px dashed var(--rose);"></span> AI Optimal</span>
+      </div>
+    </div>
+
+    <!-- AI Recommendations -->
+    <div class="card ai-panel">
+      <div class="card-header">
+        <div>
+          <div class="card-title">AI Recommendations</div>
+          <div class="card-subtitle">Model insights & actions</div>
+        </div>
+        <span class="badge badge-teal">Live</span>
+      </div>
+
+      <div class="ai-thinking" id="ai-recs">
+        <div class="ai-rec-item" style="animation-delay:0.1s">
+          <div class="ai-icon" style="background:rgba(10,191,188,0.15)">🎯</div>
+          <div class="ai-rec-text">
+            <strong>Optimal Price: ₹112/sq.ft</strong>
+            XGBoost model identifies ₹112 as the revenue-maximizing price given current AQI of 312 and competitive positioning.
+          </div>
+        </div>
+        <div class="ai-rec-item" style="animation-delay:0.2s">
+          <div class="ai-icon" style="background:rgba(255,107,107,0.15)">📈</div>
+          <div class="ai-rec-text">
+            <strong>Surge Pricing Trigger</strong>
+            When Delhi AQI exceeds 350, model recommends a 12–15% premium uplift. High willingness-to-pay detected in NCR segment.
+          </div>
+        </div>
+        <div class="ai-rec-item" style="animation-delay:0.3s">
+          <div class="ai-icon" style="background:rgba(244,165,51,0.15)">🏷️</div>
+          <div class="ai-rec-text">
+            <strong>Bundle Strategy</strong>
+            Door + Window combo at ₹108/sq.ft blended rate increases basket size by 34% with minimal elasticity impact.
+          </div>
+        </div>
+        <div class="ai-rec-item" style="animation-delay:0.4s">
+          <div class="ai-icon" style="background:rgba(61,220,132,0.15)">🌱</div>
+          <div class="ai-rec-text">
+            <strong>Oct–Feb Peak Window</strong>
+            Seasonal model predicts 2.8× demand multiplier in winter months. Pre-season inventory pricing at ₹105 captures early adopters.
+          </div>
+        </div>
+        <div class="ai-rec-item" style="animation-delay:0.5s">
+          <div class="ai-icon" style="background:rgba(167,139,250,0.15)">⚡</div>
+          <div class="ai-rec-text">
+            <strong>Competitor Gap</strong>
+            Nearest substitute (HEPA purifiers) runs ₹2,800/year opex vs. Jharokha's one-time cost. Price up to ₹120 still shows positive switching economics.
+          </div>
+        </div>
+      </div>
+
+      <div class="optimal-display">
+        <div class="optimal-label">AI Recommended Price</div>
+        <div class="optimal-price" id="ai-optimal-price">₹112</div>
+        <div class="optimal-meta">
+          <div class="optimal-meta-item">
+            <div class="optimal-meta-val" id="ai-rev-proj">₹4.2Cr</div>
+            <div class="optimal-meta-lbl">Proj. Revenue</div>
+          </div>
+          <div class="optimal-meta-item">
+            <div class="optimal-meta-val" id="ai-margin-proj">41%</div>
+            <div class="optimal-meta-lbl">Margin</div>
+          </div>
+          <div class="optimal-meta-item">
+            <div class="optimal-meta-val" id="ai-conf">94%</div>
+            <div class="optimal-meta-lbl">Confidence</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Row -->
+  <div class="bottom-row reveal delay-3">
+
+    <!-- Competitor Analysis -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Competitive Pricing Map</div>
+          <div class="card-subtitle">Market positioning vs alternatives</div>
+        </div>
+        <span class="badge badge-amber">Updated</span>
+      </div>
+      <table class="comp-table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Price</th>
+            <th>Type</th>
+            <th>vs. Jharokha</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="our-row">
+            <td class="comp-name">Jharokha (AI Opt.)</td>
+            <td><span class="price-pill" style="color:var(--teal)">₹112/sq.ft</span></td>
+            <td style="color:var(--muted); font-size:10px;">Mesh Filter</td>
+            <td><span style="color:var(--teal); font-size:10px;">— Baseline</span></td>
+          </tr>
+          <tr>
+            <td class="comp-name">Honeywell HEPA</td>
+            <td><span class="price-pill">₹18,000</span></td>
+            <td style="color:var(--muted); font-size:10px;">Air Purifier</td>
+            <td><span class="diff-positive">+₹14,400 opex/yr</span></td>
+          </tr>
+          <tr>
+            <td class="comp-name">Dyson TP09</td>
+            <td><span class="price-pill">₹58,900</span></td>
+            <td style="color:var(--muted); font-size:10px;">Tower Purifier</td>
+            <td><span class="diff-positive">+5× costly</span></td>
+          </tr>
+          <tr>
+            <td class="comp-name">Basic Mosquito Net</td>
+            <td><span class="price-pill">₹30/sq.ft</span></td>
+            <td style="color:var(--muted); font-size:10px;">Mesh (0 filter)</td>
+            <td><span class="diff-negative">−73% but 0% PM2.5</span></td>
+          </tr>
+          <tr>
+            <td class="comp-name">Fibrex Window Screen</td>
+            <td><span class="price-pill">₹85/sq.ft</span></td>
+            <td style="color:var(--muted); font-size:10px;">Mesh Filter</td>
+            <td><span class="diff-negative">−24% price, −50% filter</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Elasticity Analysis -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Price Elasticity by Segment</div>
+          <div class="card-subtitle">Demand sensitivity analysis</div>
+        </div>
+        <span class="badge badge-green">ML Scored</span>
+      </div>
+
+      <div class="elasticity-bar" id="elasticity-bars">
+        <div class="e-row">
+          <span class="e-label">Delhi Premium</span>
+          <div class="e-bar-bg"><div class="e-bar-fill" style="width:62%; background: linear-gradient(90deg, var(--green), #2ECC71);"></div></div>
+          <span class="e-val" style="color:var(--green)">−0.82</span>
+        </div>
+        <div class="e-row">
+          <span class="e-label">Gurugram MNC</span>
+          <div class="e-bar-bg"><div class="e-bar-fill" style="width:75%; background: linear-gradient(90deg, var(--teal), #0ABFBC);"></div></div>
+          <span class="e-val" style="color:var(--teal)">−1.02</span>
+        </div>
+        <div class="e-row">
+          <span class="e-label">Mumbai Tier-1</span>
+          <div class="e-bar-bg"><div class="e-bar-fill" style="width:82%; background: linear-gradient(90deg, var(--amber), #F4A533);"></div></div>
+          <span class="e-val" style="color:var(--amber)">−1.18</span>
+        </div>
+        <div class="e-row">
+          <span class="e-label">NCR Middle</span>
+          <div class="e-bar-bg"><div class="e-bar-fill" style="width:91%; background: linear-gradient(90deg, var(--rose), #FF6B6B);"></div></div>
+          <span class="e-val" style="color:var(--rose)">−1.38</span>
+        </div>
+        <div class="e-row">
+          <span class="e-label">Tier-2 Cities</span>
+          <div class="e-bar-bg"><div class="e-bar-fill" style="width:98%; background: linear-gradient(90deg, #EF4444, #DC2626);"></div></div>
+          <span class="e-val" style="color:#EF4444">−1.72</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div style="font-size:10px; color:var(--muted); line-height:1.6;">
+        <span style="color:var(--green)">●</span> &lt; −1.0 = Inelastic (price-insensitive)<br>
+        <span style="color:var(--rose)">●</span> &gt; −1.0 = Elastic (price-sensitive)<br>
+        <span style="font-size:9px; opacity:0.7;">Scored via XGBoost on 3,200 survey responses + transaction data</span>
+      </div>
+
+      <canvas id="profitChart" height="120" style="margin-top:16px;"></canvas>
+    </div>
+
+    <!-- ROI Calculator -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Customer ROI Simulator</div>
+          <div class="card-subtitle">vs. HEPA purifier over time</div>
+        </div>
+        <span class="badge badge-teal">vs. HEPA</span>
+      </div>
+
+      <div id="roi-display">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
+          <div style="background:var(--surface2);border-radius:8px;padding:12px;text-align:center;">
+            <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;">Jharokha Cost</div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:20px;color:var(--teal);">₹11,200</div>
+            <div style="font-size:9px;color:var(--muted);">100 sq.ft one-time</div>
+          </div>
+          <div style="background:var(--surface2);border-radius:8px;padding:12px;text-align:center;">
+            <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;">HEPA 5-year cost</div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:20px;color:var(--rose);">₹1.26L</div>
+            <div style="font-size:9px;color:var(--muted);">₹18K device + ₹2.1K/mo elec</div>
+          </div>
+        </div>
+        <canvas id="roiChart" height="140"></canvas>
+        <div style="margin-top:12px; background:rgba(61,220,132,0.1); border:1px solid rgba(61,220,132,0.25); border-radius:8px; padding:10px; text-align:center;">
+          <div style="font-size:10px;color:var(--muted);">Customer saves over 5 years</div>
+          <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:24px;color:var(--green);">₹1,14,800</div>
+          <div style="font-size:9px;color:var(--muted);">= 10.25× ROI for customer — supports premium pricing</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+// ===================== CHART DRAWING =====================
+
+function drawDemandChart(scenario = 'base') {
+  const canvas = document.getElementById('demandChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth;
+  const H = 200;
+  canvas.width = W;
+  canvas.height = H;
+
+  const prices = [100,102,104,106,108,110,112,114,116,118,120];
+
+  const scenarios = {
+    base:     { demand: [920,880,840,800,755,710,660,600,530,450,360], rev: [92,89.8,87.4,84.8,81.5,78.1,73.9,68.4,61.5,53.1,43.2], opt: 112 },
+    'high-aqi':{ demand: [980,945,905,870,830,790,748,700,640,570,490], rev: [98,96.4,94.1,92.2,89.6,86.9,83.8,79.8,74.2,67.3,58.8], opt: 114 },
+    winter:   { demand: [1100,1060,1015,970,920,870,815,748,665,570,460], rev: [110,108.1,105.6,102.8,99.4,95.7,91.3,85.3,77.1,67.3,55.2], opt: 113 },
+    promo:    { demand: [1200,1140,1070,990,900,800,692,580,460,340,220], rev: [120,116.3,111.3,104.9,97.2,88.0,77.5,66.1,53.4,40.1,26.4], opt: 108 }
+  };
+
+  const d = scenarios[scenario];
+  const maxRev = Math.max(...d.rev);
+  const maxDem = Math.max(...d.demand);
+  const pad = { t: 20, r: 20, b: 40, l: 50 };
+  const cw = W - pad.l - pad.r;
+  const ch = H - pad.t - pad.b;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Grid
+  ctx.strokeStyle = 'rgba(108,122,146,0.1)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + (ch / 4) * i;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+  }
+
+  // X labels
+  ctx.fillStyle = '#6C7A92';
+  ctx.font = '9px DM Mono, monospace';
+  ctx.textAlign = 'center';
+  prices.forEach((p, i) => {
+    const x = pad.l + (i / (prices.length - 1)) * cw;
+    ctx.fillText('₹' + p, x, H - 8);
+  });
+
+  // Revenue curve (teal)
+  ctx.beginPath();
+  d.rev.forEach((v, i) => {
+    const x = pad.l + (i / (d.rev.length - 1)) * cw;
+    const y = pad.t + (1 - v / maxRev) * ch;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = '#0ABFBC';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Fill under revenue
+  const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ch);
+  grad.addColorStop(0, 'rgba(10,191,188,0.2)');
+  grad.addColorStop(1, 'rgba(10,191,188,0)');
+  ctx.lineTo(W - pad.r, pad.t + ch);
+  ctx.lineTo(pad.l, pad.t + ch);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Demand curve (amber)
+  ctx.beginPath();
+  d.demand.forEach((v, i) => {
+    const x = pad.l + (i / (d.demand.length - 1)) * cw;
+    const y = pad.t + (1 - v / maxDem) * ch;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = '#F4A533';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([]);
+  ctx.stroke();
+
+  // Optimal price line
+  const optIdx = prices.indexOf(d.opt);
+  const optX = pad.l + (optIdx / (prices.length - 1)) * cw;
+  ctx.beginPath();
+  ctx.moveTo(optX, pad.t);
+  ctx.lineTo(optX, pad.t + ch);
+  ctx.strokeStyle = 'rgba(255,107,107,0.7)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 3]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#FF6B6B';
+  ctx.font = '9px DM Mono, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('₹' + d.opt, optX, pad.t + 10);
+}
+
+function drawProfitChart() {
+  const canvas = document.getElementById('profitChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth;
+  const H = 120;
+  canvas.width = W;
+  canvas.height = H;
+
+  const margins = [18,22,26,30,34,38,41,43,44,43,40];
+  const prices = [100,102,104,106,108,110,112,114,116,118,120];
+  const pad = { t: 10, r: 10, b: 28, l: 38 };
+  const cw = W - pad.l - pad.r;
+  const ch = H - pad.t - pad.b;
+  const maxM = 50;
+
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.fillStyle = '#6C7A92';
+  ctx.font = '8px DM Mono, monospace';
+  ctx.textAlign = 'right';
+  [0, 25, 50].forEach(v => {
+    const y = pad.t + (1 - v / maxM) * ch;
+    ctx.fillText(v + '%', pad.l - 4, y + 3);
+  });
+
+  // Bars
+  const barW = cw / margins.length - 3;
+  margins.forEach((v, i) => {
+    const x = pad.l + i * (cw / margins.length) + 1.5;
+    const bH = (v / maxM) * ch;
+    const y = pad.t + ch - bH;
+    const isOpt = prices[i] === 112;
+
+    const g = ctx.createLinearGradient(0, y, 0, y + bH);
+    if (isOpt) {
+      g.addColorStop(0, 'rgba(10,191,188,0.9)');
+      g.addColorStop(1, 'rgba(10,191,188,0.3)');
+    } else {
+      g.addColorStop(0, 'rgba(167,139,250,0.6)');
+      g.addColorStop(1, 'rgba(167,139,250,0.1)');
+    }
+
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect(x, y, barW, bH, [2, 2, 0, 0]);
+    ctx.fill();
+
+    ctx.fillStyle = '#6C7A92';
+    ctx.font = '7px DM Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('₹' + prices[i], x + barW / 2, H - 4);
+  });
+}
+
+function drawROIChart() {
+  const canvas = document.getElementById('roiChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth;
+  const H = 140;
+  canvas.width = W;
+  canvas.height = H;
+
+  const years = [0, 1, 2, 3, 4, 5];
+  const jharokha = [11200, 11200, 11200, 11200, 11200, 11200];
+  const hepa = [18000, 43200, 68400, 93600, 118800, 126000];
+  const maxV = 130000;
+  const pad = { t: 10, r: 20, b: 30, l: 55 };
+  const cw = W - pad.l - pad.r;
+  const ch = H - pad.t - pad.b;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Shaded gap
+  ctx.beginPath();
+  jharokha.forEach((v, i) => {
+    const x = pad.l + (i / 5) * cw;
+    const y = pad.t + (1 - v / maxV) * ch;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  hepa.slice().reverse().forEach((v, i) => {
+    const x = pad.l + ((5 - i) / 5) * cw;
+    const y = pad.t + (1 - v / maxV) * ch;
+    ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(61,220,132,0.08)';
+  ctx.fill();
+
+  // HEPA line
+  ctx.beginPath();
+  hepa.forEach((v, i) => {
+    const x = pad.l + (i / 5) * cw;
+    const y = pad.t + (1 - v / maxV) * ch;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = '#FF6B6B';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Jharokha line
+  ctx.beginPath();
+  jharokha.forEach((v, i) => {
+    const x = pad.l + (i / 5) * cw;
+    const y = pad.t + (1 - v / maxV) * ch;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = '#0ABFBC';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Labels
+  ctx.fillStyle = '#6C7A92';
+  ctx.font = '8px DM Mono, monospace';
+  ctx.textAlign = 'center';
+  years.forEach((y, i) => {
+    const x = pad.l + (i / 5) * cw;
+    ctx.fillText('Yr ' + y, x, H - 4);
+  });
+
+  ctx.textAlign = 'right';
+  [0, 50000, 100000].forEach(v => {
+    const y = pad.t + (1 - v / maxV) * ch;
+    ctx.fillText('₹' + (v / 1000) + 'K', pad.l - 4, y + 3);
+  });
+}
+
+// ===================== INTERACTIVITY =====================
+
+let currentScenario = 'base';
+let currentModel = 'xgb';
+
+const modelData = {
+  xgb:   { price: 112, rev: '4.2Cr', margin: '41%', conf: '94%' },
+  rf:    { price: 110, rev: '3.9Cr', margin: '38%', conf: '91%' },
+  bayes: { price: 114, rev: '4.4Cr', margin: '43%', conf: '96%' },
+  nn:    { price: 113, rev: '4.3Cr', margin: '42%', conf: '93%' }
+};
+
+function setModel(btn, model) {
+  document.querySelectorAll('.model-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentModel = model;
+  updateDashboard();
+}
+
+function updateDashboard() {
+  const base = parseInt(document.getElementById('sl-base').value);
+  const aqiW = parseInt(document.getElementById('sl-aqi').value) / 100;
+  const season = parseInt(document.getElementById('sl-season').value);
+  const comp = parseInt(document.getElementById('sl-comp').value);
+  const demand = parseInt(document.getElementById('sl-demand').value) / 100;
+
+  document.getElementById('val-base').textContent = '₹' + base;
+  document.getElementById('val-aqi').textContent = aqiW.toFixed(2);
+  document.getElementById('val-season').textContent = '+' + season + '%';
+  document.getElementById('val-comp').textContent = comp < 30 ? 'Low' : comp < 60 ? 'Medium' : 'High';
+  document.getElementById('val-demand').textContent = demand.toFixed(2);
+
+  // Calculate optimal
+  const opt = Math.round(base + (aqiW * 8) + (season * 0.3) - (comp * 0.05));
+  const margin = Math.round(35 + (aqiW * 10) + (season * 0.4) - (comp * 0.1));
+  const rev = (opt * 375000 / 10000000).toFixed(1);
+
+  document.getElementById('kpi-price').textContent = '₹' + opt;
+  document.getElementById('kpi-rev').textContent = '₹' + rev + 'Cr';
+  document.getElementById('kpi-margin').textContent = margin + '%';
+  document.getElementById('ai-optimal-price').textContent = '₹' + opt;
+  document.getElementById('ai-rev-proj').textContent = '₹' + rev + 'Cr';
+  document.getElementById('ai-margin-proj').textContent = margin + '%';
+
+  // Segment prices
+  document.getElementById('seg-premium').textContent = '₹' + (opt + 6);
+  document.getElementById('seg-standard').textContent = '₹' + (opt - 2);
+  document.getElementById('seg-budget').textContent = '₹' + (opt - 10);
+}
+
+function setScenario(el, scenario) {
+  document.querySelectorAll('.scenario-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  currentScenario = scenario;
+  drawDemandChart(scenario);
+}
+
+function selectSeg(card) {
+  document.querySelectorAll('.seg-card').forEach(c => c.classList.remove('active'));
+  card.classList.add('active');
+}
+
+function runModel() {
+  const btn = document.querySelector('.run-btn');
+  btn.textContent = '⏳ Running model...';
+  btn.style.background = 'linear-gradient(135deg, #F4A533, #E09020)';
+
+  setTimeout(() => {
+    updateDashboard();
+    drawDemandChart(currentScenario);
+    drawProfitChart();
+    btn.innerHTML = '<span>✓</span> Model Complete — Updated!';
+    btn.style.background = 'linear-gradient(135deg, var(--green), #2ECC71)';
+    setTimeout(() => {
+      btn.innerHTML = '<span>⚡</span> Run AI Pricing Model';
+      btn.style.background = '';
+    }, 2000);
+  }, 1400);
+}
+
+// ===================== INIT =====================
+
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    drawDemandChart('base');
+    drawProfitChart();
+    drawROIChart();
+  }, 100);
+});
+
+window.addEventListener('resize', () => {
+  drawDemandChart(currentScenario);
+  drawProfitChart();
+  drawROIChart();
+});
+</script>
+</body>
+</html>
